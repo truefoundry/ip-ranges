@@ -24,8 +24,9 @@ PLANES = ("global", "us")
 
 HOSTNAME_RE = re.compile(r"^(\*\.)?(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))+$")
 
-# Continent hostnames combine the published regional gateways that can serve them,
-# including the documented fallback region. gateway.truefoundry.ai is every regional gateway.
+# Continent hostnames combine the gateways their Cloudflare load balancer routes to (pools and
+# fallback pool, in ubermold-truefoundry cloudflare/prod/<region>.gateway.truefoundry.ai).
+# gateway.truefoundry.ai is every regional gateway.
 # https://www.truefoundry.com/docs/ai-gateway/globally-distributed-saas
 GEO_ORDER = (
     "gateway.truefoundry.ai",
@@ -35,13 +36,16 @@ GEO_ORDER = (
     "au.gateway.truefoundry.ai",
     "as.gateway.truefoundry.ai",
 )
-REGIONAL_GATEWAYS = {
-    "us.gateway.truefoundry.ai": frozenset({"orf", "sfo", "dfw", "yyz"}),
+REGIONAL_GATEWAYS = {  # serving airports per regional hostname
+    "us.gateway.truefoundry.ai": frozenset({"orf", "sfo", "dfw"}),
     "eu.gateway.truefoundry.ai": frozenset({"mad", "gvx"}),
     "sa.gateway.truefoundry.ai": frozenset({"gru"}),
-    "au.gateway.truefoundry.ai": frozenset({"syd", "mel", "sin"}),
-    "as.gateway.truefoundry.ai": frozenset({"bom", "sin", "dia", "mel"}),
+    "au.gateway.truefoundry.ai": frozenset({"syd", "mel"}),
+    "as.gateway.truefoundry.ai": frozenset({"bom", "sin", "dia"}),
 }
+REGION_HOST = {host.split(".")[0]: host for host in REGIONAL_GATEWAYS}
+# Provisioned addresses (no production gateway yet), from .github/provisioned.json. Repo only.
+PROVISIONED_PATH = ROOT / ".github" / "provisioned.json"
 
 errors: list[str] = []
 warnings: list[str] = []
@@ -81,8 +85,25 @@ def endpoint_sort_key(endpoint: dict) -> tuple:
     return (2, endpoint.get("airport_code", ""), hostname)
 
 
-def check_rollups(where: str, endpoints: list[dict]) -> None:
-    """Geolocated hostnames must list exactly the NAT addresses of their airports."""
+def load_provisioned() -> dict[str, dict]:
+    """site -> {"region": ..., "ips": set}. Missing file is an error."""
+    if not PROVISIONED_PATH.exists():
+        error("provisioned", f"missing {PROVISIONED_PATH.relative_to(ROOT)}")
+        return {}
+    doc = json.loads(PROVISIONED_PATH.read_text())
+    sites = {}
+    for site, entry in doc.get("sites", {}).items():
+        if entry["region"] is not None and entry["region"] not in REGION_HOST:
+            error("provisioned", f"{site}: unknown region {entry['region']!r} (use null for gateway.truefoundry.ai only)")
+        for cidr in entry["ips"]:
+            check_cidr(f"provisioned {site}", cidr)
+        sites[site] = {"region": entry["region"], "ips": set(entry["ips"])}
+    return sites
+
+
+def check_rollups(where: str, endpoints: list[dict], provisioned: dict[str, dict]) -> None:
+    """Geolocated hostnames list exactly: their serving airports' addresses, plus provisioned
+    addresses for their region (gateway.truefoundry.ai: every airport and every provisioned address)."""
     airports: dict[str, set[str]] = {}
     geos: dict[str, set[str]] = {}
 
@@ -97,19 +118,29 @@ def check_rollups(where: str, endpoints: list[dict]) -> None:
     if not airports:
         return
 
-    expected_global = set().union(*airports.values())
+    prov_by_region: dict[str, set[str]] = {}
+    seen: dict[str, str] = {}
+    for site, entry in provisioned.items():
+        for cidr in entry["ips"]:
+            if cidr in seen:
+                error("provisioned", f"{cidr} listed for both {seen[cidr]} and {site}")
+            seen[cidr] = site
+            if cidr in set().union(*airports.values()):
+                error("provisioned", f"{cidr} ({site}) is also on an airport entry")
+        if entry["region"] is not None:
+            prov_by_region.setdefault(entry["region"], set()).update(entry["ips"])
+    all_prov = set().union(*(e["ips"] for e in provisioned.values())) if provisioned else set()
+
+    expected_global = set().union(*airports.values()) | all_prov
     if GEO_ORDER[0] not in geos:
-        error(where, f"missing {GEO_ORDER[0]}, the union of every airport")
+        error(where, f"missing {GEO_ORDER[0]}")
     else:
         report_set_diff(where, GEO_ORDER[0], expected_global, geos[GEO_ORDER[0]])
 
     for hostname, members in REGIONAL_GATEWAYS.items():
-        present = members & airports.keys()
-        if not present:
-            if hostname in geos:
-                error(where, f"{hostname} lists addresses but none of its airports are in this file")
-            continue
-        expected = set().union(*(airports[code] for code in present))
+        region = hostname.split(".")[0]
+        expected = set().union(*(airports[code] for code in members & airports.keys())) if members & airports.keys() else set()
+        expected |= prov_by_region.get(region, set())
         if hostname not in geos:
             error(where, f"missing {hostname}")
             continue
@@ -126,7 +157,7 @@ def report_set_diff(where: str, hostname: str, expected: set[str], actual: set[s
     if extra:
         shown = ", ".join(extra[:6])
         suffix = "" if len(extra) <= 6 else f" (+{len(extra) - 6} more)"
-        error(where, f"{hostname} includes {shown}{suffix}, which are not on its airports")
+        error(where, f"{hostname} includes {shown}{suffix}, which are not on its airports or provisioned for its region")
 
 
 def validate_file(plane: str, validator: Draft202012Validator) -> list[dict]:
@@ -194,7 +225,8 @@ def validate_file(plane: str, validator: Draft202012Validator) -> list[dict]:
 
         built.append({"plane": plane, "endpoint": endpoint, "nets": nets})
 
-    check_rollups(rel, endpoints)
+    if plane == "global":
+        check_rollups(rel, endpoints, PROVISIONED)
     return built
 
 
@@ -217,7 +249,12 @@ def check_duplicates(records: list[dict]) -> None:
             warn("duplicate IP", f"{cidr} appears in {len(locations)} endpoints: {', '.join(locations)}")
 
 
+PROVISIONED: dict[str, dict] = {}
+
+
 def main() -> int:
+    global PROVISIONED
+    PROVISIONED = load_provisioned()
     if not SCHEMA_PATH.exists():
         print(f"missing schema at {SCHEMA_PATH}", file=sys.stderr)
         return 1

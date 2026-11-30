@@ -59,18 +59,20 @@ Allowlist **two** entries:
 | Your tenant's gateway endpoint | Gateway entry to allowlist |
 | --- | --- |
 | `gateway.truefoundry.ai` (the default) | `gateway.truefoundry.ai`, which contains every regional gateway |
-| A [multi-regional endpoint](https://www.truefoundry.com/docs/ai-gateway/globally-distributed-saas#configure-a-multi-regional-gateway-endpoint) | That region's hostname below, which already includes its fallback locations |
+| A [multi-regional endpoint](https://www.truefoundry.com/docs/ai-gateway/globally-distributed-saas#configure-a-multi-regional-gateway-endpoint) | That region's hostname below, which covers every location that endpoint can route to |
 
 | Hostname | Gateway locations included |
 | --- | --- |
 | `gateway.truefoundry.ai` | Every regional gateway |
-| `us.gateway.truefoundry.ai` | North Virginia, San Francisco, Dallas, and Toronto |
+| `us.gateway.truefoundry.ai` | North Virginia, San Francisco, and Dallas |
 | `eu.gateway.truefoundry.ai` | Madrid and Gavle |
 | `sa.gateway.truefoundry.ai` | Sao Paulo |
-| `au.gateway.truefoundry.ai` | Sydney, Melbourne, and Singapore |
-| `as.gateway.truefoundry.ai` | Mumbai, Singapore, Doha, and Melbourne |
+| `au.gateway.truefoundry.ai` | Sydney and Melbourne |
+| `as.gateway.truefoundry.ai` | Mumbai, Singapore, and Doha |
 
-If you pinned a single location such as `orf.gateway.truefoundry.ai`, use the entry with that `airport_code`. Cape Town (`cpt`) is not part of any multi-regional endpoint, so it is only covered by `gateway.truefoundry.ai` and `cpt.gateway.truefoundry.ai`.
+If you pinned a single location such as `orf.gateway.truefoundry.ai`, use the entry with that `airport_code`. Locations not listed in the table above, such as Cape Town (`cpt`), are not part of any multi-regional endpoint, so they are only covered by `gateway.truefoundry.ai` and their own `<airport_code>.gateway.truefoundry.ai` entry.
+
+Each regional hostname also includes the addresses provisioned for locations in its region that have no gateway entry yet, so allowlisting the regional hostname covers the whole region. `gateway.truefoundry.ai` includes all of them. Allowlist them with the rest. They are published ahead of time so the [15-day notice](#when-addresses-change) applies before a location comes online.
 
 The gateway endpoint is configured per tenant. See [globally distributed SaaS gateway](https://www.truefoundry.com/docs/ai-gateway/globally-distributed-saas) for the locations and how to change it.
 
