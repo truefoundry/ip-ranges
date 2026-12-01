@@ -124,20 +124,21 @@
       </div>
 
       <h2>Which hostname to allowlist</h2>
-      <p class="note">Find the gateway you connect to in the <a href="https://www.truefoundry.com/docs/ai-gateway/globally-distributed-saas">globally distributed SaaS gateway</a> docs. <code>nat_ips</code> on that hostname is the full allowlist, including the documented fallback region.</p>
+      <p class="note">Find the gateway you connect to in the <a href="https://www.truefoundry.com/docs/ai-gateway/globally-distributed-saas">globally distributed SaaS gateway</a> docs. <code>nat_ips</code> on that hostname is the full allowlist for every location it can route to.</p>
       <table>
         <thead>
           <tr><th>Hostname</th><th>Addresses from</th></tr>
         </thead>
         <tbody>
           <tr><td><code>gateway.truefoundry.ai</code></td><td>Every regional gateway</td></tr>
-          <tr><td><code>us.gateway.truefoundry.ai</code></td><td>North Virginia, San Francisco, Dallas, and Toronto</td></tr>
+          <tr><td><code>us.gateway.truefoundry.ai</code></td><td>North Virginia, San Francisco, and Dallas</td></tr>
           <tr><td><code>eu.gateway.truefoundry.ai</code></td><td>Madrid and Gavle</td></tr>
           <tr><td><code>sa.gateway.truefoundry.ai</code></td><td>Sao Paulo</td></tr>
-          <tr><td><code>au.gateway.truefoundry.ai</code></td><td>Sydney, Melbourne, and Singapore</td></tr>
-          <tr><td><code>as.gateway.truefoundry.ai</code></td><td>Mumbai, Singapore, Doha, and Melbourne</td></tr>
+          <tr><td><code>au.gateway.truefoundry.ai</code></td><td>Sydney and Melbourne</td></tr>
+          <tr><td><code>as.gateway.truefoundry.ai</code></td><td>Mumbai, Singapore, and Doha</td></tr>
         </tbody>
       </table>
+      <p class="note">Each regional hostname also includes the addresses provisioned for locations in its region that have no gateway yet. <code>gateway.truefoundry.ai</code> includes all of them.</p>
 
       <h2>When addresses change</h2>
       <p class="note">A new address is announced in a <a href="https://github.com/truefoundry/ip-ranges/releases">GitHub Release</a> and starts carrying traffic 15 days later. Allowlist it during those 15 days. When an address is removed, drop it after that release. Pin a version from the release assets instead of these always-latest files.</p>
