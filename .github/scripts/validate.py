@@ -37,16 +37,16 @@ GEO_ORDER = (
     "as.gateway.truefoundry.ai",
 )
 REGIONAL_GATEWAYS = {  # serving airports per regional hostname
-    "us.gateway.truefoundry.ai": frozenset({"orf", "sfo", "dfw", "cle"}),
-    "eu.gateway.truefoundry.ai": frozenset({"mad", "gvx", "zaz", "arn"}),
+    "us.gateway.truefoundry.ai": frozenset({"orf", "cle", "sfo"}),
+    "eu.gateway.truefoundry.ai": frozenset({"zaz", "arn"}),
     "sa.gateway.truefoundry.ai": frozenset({"gru"}),
     "au.gateway.truefoundry.ai": frozenset({"syd", "mel"}),
-    "as.gateway.truefoundry.ai": frozenset({"bom", "sin", "dia"}),
+    "as.gateway.truefoundry.ai": frozenset({"bom", "sin"}),
 }
 REGION_HOST = {host.split(".")[0]: host for host in REGIONAL_GATEWAYS}
 # Airport hostnames that resolve to another airport's gateway (a CNAME to its load balancer).
-# Traffic for the hostname leaves from that gateway, so its entry must list that gateway's
-# addresses, and the same address on both entries is expected.
+# Traffic for the hostname leaves from that gateway, so its entry must list exactly that
+# gateway's addresses, and the same address on both entries is expected.
 SERVED_BY = {"dfw": "cle", "gvx": "arn", "mad": "zaz", "yyz": "yul"}
 # Provisioned addresses (no production gateway yet), from .github/provisioned.json. Repo only.
 PROVISIONED_PATH = ROOT / ".github" / "provisioned.json"
@@ -125,8 +125,11 @@ def check_rollups(where: str, endpoints: list[dict], provisioned: dict[str, dict
     for alias, target in SERVED_BY.items():
         if alias in airports and target in airports:
             absent = sorted(airports[target] - airports[alias], key=ip_sort)
+            extra = sorted(airports[alias] - airports[target], key=ip_sort)
             if absent:
                 error(where, f"{alias} is served by {target} and is missing {', '.join(absent)}")
+            if extra:
+                error(where, f"{alias} is served by {target}, which does not list {', '.join(extra)}")
 
     prov_by_region: dict[str, set[str]] = {}
     seen: dict[str, str] = {}
