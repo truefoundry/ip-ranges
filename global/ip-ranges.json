@@ -217,12 +217,32 @@
     },
     {
       "type": "gateway",
+      "airport_code": "arn",
+      "hostname": "arn.gateway.truefoundry.ai",
+      "nat_ips": [
+        "13.48.213.79/32",
+        "13.62.133.235/32"
+      ]
+    },
+    {
+      "type": "gateway",
       "airport_code": "bom",
       "hostname": "bom.gateway.truefoundry.ai",
       "nat_ips": [
         "13.126.176.139/32",
         "13.203.234.149/32",
         "15.207.191.126/32"
+      ]
+    },
+    {
+      "type": "gateway",
+      "airport_code": "cle",
+      "hostname": "cle.gateway.truefoundry.ai",
+      "nat_ips": [
+        "3.130.37.65/32",
+        "3.147.130.246/32",
+        "3.147.218.1/32",
+        "18.119.53.236/32"
       ]
     },
     {
@@ -240,6 +260,10 @@
       "airport_code": "dfw",
       "hostname": "dfw.gateway.truefoundry.ai",
       "nat_ips": [
+        "3.130.37.65/32",
+        "3.147.130.246/32",
+        "3.147.218.1/32",
+        "18.119.53.236/32",
         "34.174.18.136/32",
         "34.174.240.150/32"
       ]
@@ -259,7 +283,9 @@
       "hostname": "gru.gateway.truefoundry.ai",
       "nat_ips": [
         "34.39.220.106/32",
-        "34.39.220.236/32"
+        "34.39.220.236/32",
+        "56.126.18.155/32",
+        "56.126.81.140/32"
       ]
     },
     {
@@ -269,6 +295,8 @@
       "nat_ips": [
         "4.165.99.208/32",
         "4.165.129.123/32",
+        "13.48.213.79/32",
+        "13.62.133.235/32",
         "135.116.205.98/32"
       ]
     },
@@ -287,8 +315,10 @@
       "airport_code": "mad",
       "hostname": "mad.gateway.truefoundry.ai",
       "nat_ips": [
+        "15.216.64.85/32",
         "34.175.44.33/32",
-        "34.175.56.122/32"
+        "34.175.56.122/32",
+        "51.48.180.27/32"
       ]
     },
     {
@@ -314,9 +344,11 @@
       "airport_code": "sfo",
       "hostname": "sfo.gateway.truefoundry.ai",
       "nat_ips": [
+        "13.52.112.39/32",
         "20.245.77.10/32",
         "20.245.207.53/32",
-        "40.75.129.73/32"
+        "40.75.129.73/32",
+        "54.193.213.45/32"
       ]
     },
     {
@@ -340,11 +372,31 @@
     },
     {
       "type": "gateway",
+      "airport_code": "yul",
+      "hostname": "yul.gateway.truefoundry.ai",
+      "nat_ips": [
+        "15.156.30.166/32",
+        "16.52.203.122/32"
+      ]
+    },
+    {
+      "type": "gateway",
       "airport_code": "yyz",
       "hostname": "yyz.gateway.truefoundry.ai",
       "nat_ips": [
+        "15.156.30.166/32",
+        "16.52.203.122/32",
         "34.130.196.232/32",
         "34.130.234.128/32"
+      ]
+    },
+    {
+      "type": "gateway",
+      "airport_code": "zaz",
+      "hostname": "zaz.gateway.truefoundry.ai",
+      "nat_ips": [
+        "15.216.64.85/32",
+        "51.48.180.27/32"
       ]
     }
   ]
