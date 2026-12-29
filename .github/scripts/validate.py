@@ -37,13 +37,17 @@ GEO_ORDER = (
     "as.gateway.truefoundry.ai",
 )
 REGIONAL_GATEWAYS = {  # serving airports per regional hostname
-    "us.gateway.truefoundry.ai": frozenset({"orf", "sfo", "dfw"}),
-    "eu.gateway.truefoundry.ai": frozenset({"mad", "gvx"}),
+    "us.gateway.truefoundry.ai": frozenset({"orf", "cle", "sfo"}),
+    "eu.gateway.truefoundry.ai": frozenset({"zaz", "arn"}),
     "sa.gateway.truefoundry.ai": frozenset({"gru"}),
     "au.gateway.truefoundry.ai": frozenset({"syd", "mel"}),
-    "as.gateway.truefoundry.ai": frozenset({"bom", "sin", "dia"}),
+    "as.gateway.truefoundry.ai": frozenset({"bom", "sin"}),
 }
 REGION_HOST = {host.split(".")[0]: host for host in REGIONAL_GATEWAYS}
+# Airport hostnames that resolve to another airport's gateway (a CNAME to its load balancer).
+# Traffic for the hostname leaves from that gateway, so its entry must list exactly that
+# gateway's addresses, and the same address on both entries is expected.
+SERVED_BY = {"dfw": "cle", "gvx": "arn", "mad": "zaz", "yyz": "yul"}
 # Provisioned addresses (no production gateway yet), from .github/provisioned.json. Repo only.
 PROVISIONED_PATH = ROOT / ".github" / "provisioned.json"
 
@@ -117,6 +121,15 @@ def check_rollups(where: str, endpoints: list[dict], provisioned: dict[str, dict
 
     if not airports:
         return
+
+    for alias, target in SERVED_BY.items():
+        if alias in airports and target in airports:
+            absent = sorted(airports[target] - airports[alias], key=ip_sort)
+            extra = sorted(airports[alias] - airports[target], key=ip_sort)
+            if absent:
+                error(where, f"{alias} is served by {target} and is missing {', '.join(absent)}")
+            if extra:
+                error(where, f"{alias} is served by {target}, which does not list {', '.join(extra)}")
 
     prov_by_region: dict[str, set[str]] = {}
     seen: dict[str, str] = {}
@@ -233,20 +246,28 @@ def validate_file(plane: str, validator: Draft202012Validator) -> list[dict]:
 def check_duplicates(records: list[dict]) -> None:
     """The same address on a geolocated hostname and its airports is expected.
 
-    The same address on two airports, or on two control planes, is a copy-paste slip.
+    The same address on two airports, or on two control planes, is a copy-paste slip,
+    unless one airport is served by the other (SERVED_BY).
     """
-    seen: dict[str, list[str]] = {}
+    seen: dict[str, list[tuple[str, str | None]]] = {}
     for record in records:
         endpoint = record["endpoint"]
         if endpoint["type"] == "gateway" and "airport_code" not in endpoint:
             continue
         label = f"{record['plane']} {endpoint['hostname']}"
         for net in record["nets"]:
-            seen.setdefault(str(net), []).append(label)
+            seen.setdefault(str(net), []).append((label, endpoint.get("airport_code")))
 
-    for cidr, locations in sorted(seen.items()):
-        if len(locations) > 1:
-            warn("duplicate IP", f"{cidr} appears in {len(locations)} endpoints: {', '.join(locations)}")
+    for cidr, found in sorted(seen.items()):
+        if len(found) < 2:
+            continue
+        codes = [code for _, code in found]
+        if len(codes) == 2 and all(codes) and (
+            SERVED_BY.get(codes[0]) == codes[1] or SERVED_BY.get(codes[1]) == codes[0]
+        ):
+            continue
+        locations = [label for label, _ in found]
+        warn("duplicate IP", f"{cidr} appears in {len(locations)} endpoints: {', '.join(locations)}")
 
 
 PROVISIONED: dict[str, dict] = {}

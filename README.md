@@ -64,13 +64,15 @@ Allowlist **two** entries:
 | Hostname | Gateway locations included |
 | --- | --- |
 | `gateway.truefoundry.ai` | Every regional gateway |
-| `us.gateway.truefoundry.ai` | North Virginia, San Francisco, and Dallas |
-| `eu.gateway.truefoundry.ai` | Madrid and Gavle |
+| `us.gateway.truefoundry.ai` | North Virginia, Ohio, and San Francisco |
+| `eu.gateway.truefoundry.ai` | Zaragoza and Stockholm |
 | `sa.gateway.truefoundry.ai` | Sao Paulo |
 | `au.gateway.truefoundry.ai` | Sydney and Melbourne |
-| `as.gateway.truefoundry.ai` | Mumbai, Singapore, and Doha |
+| `as.gateway.truefoundry.ai` | Mumbai and Singapore |
 
-If you pinned a single location such as `orf.gateway.truefoundry.ai`, use the entry with that `airport_code`. Locations not listed in the table above, such as Cape Town (`cpt`), are not part of any multi-regional endpoint, so they are only covered by `gateway.truefoundry.ai` and their own `<airport_code>.gateway.truefoundry.ai` entry.
+If you pinned a single location such as `orf.gateway.truefoundry.ai`, use the entry with that `airport_code`. Locations not listed in the table above, such as Cape Town (`cpt`) and Montreal (`yul`), are not part of any multi-regional endpoint, so they are only covered by `gateway.truefoundry.ai` and their own `<airport_code>.gateway.truefoundry.ai` entry.
+
+Some location hostnames are served from another location: `dfw` from Ohio (`cle`), `gvx` from Stockholm (`arn`), `mad` from Zaragoza (`zaz`), and `yyz` from Montreal (`yul`). Their entries list the addresses of the location that serves them, and only those, so the entry for the hostname you pinned is still the one to use.
 
 Each regional hostname also includes the addresses provisioned for locations in its region that have no gateway entry yet, so allowlisting the regional hostname covers the whole region. `gateway.truefoundry.ai` includes all of them. Allowlist them with the rest. They are published ahead of time so the [15-day notice](#when-addresses-change) applies before a location comes online.
 
